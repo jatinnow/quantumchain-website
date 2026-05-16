@@ -523,13 +523,14 @@
       display: block;
     }
 
-    /* Deep vignette over canvas */
+    /* Deep vignette over canvas — strengthened so text area is always dark */
     .stage-vignette {
       position: absolute;
       inset: 0;
       background:
-        radial-gradient(ellipse 95% 95% at 50% 50%, transparent 35%, rgba(7, 9, 14, 0.55) 100%),
-        linear-gradient(to top, rgba(7, 9, 14, 0.7) 0%, transparent 25%);
+        radial-gradient(ellipse 95% 95% at 50% 50%, transparent 20%, rgba(7,9,14,0.72) 100%),
+        linear-gradient(to top,  rgba(7,9,14,0.92) 0%,  rgba(7,9,14,0.45) 40%, transparent 70%),
+        linear-gradient(to right, rgba(7,9,14,0.75) 0%, transparent 55%);
       pointer-events: none;
       z-index: 2;
     }
@@ -538,78 +539,89 @@
     .text-panel {
       position: absolute;
       z-index: 10;
-      left: 7%;
-      bottom: 12%;
-      width: var(--panel-w);
+      left: 6%;
+      bottom: 10%;
+      width: clamp(340px, 42vw, 600px);  /* wider = more text space */
       opacity: 0;
       will-change: opacity, transform;
       pointer-events: none;
+      /* Frosted dark card so text is ALWAYS legible */
+      background: linear-gradient(135deg,
+        rgba(4, 6, 12, 0.82) 0%,
+        rgba(4, 6, 12, 0.65) 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-left: 3px solid currentColor;
+      border-radius: 2px;
+      padding: 32px 36px 32px 40px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.55);
     }
+
+    /* Panel accent colors trickle down via currentColor */
+    #panel-1 { color: #00F0FF; }
+    #panel-2 { color: #FFB000; }
+    #panel-3 { color: #00F0FF; }
 
     .panel-kicker {
       font-family: 'Chakra Petch', sans-serif;
-      font-size: 9.5px;
-      font-weight: 600;
-      letter-spacing: 0.55em;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5em;
       text-transform: uppercase;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
+      /* color inherited from panel accent */
+      text-shadow: 0 0 18px currentColor;
     }
 
     .panel-kicker::before {
       content: '';
       display: block;
-      width: 28px;
-      height: 1px;
+      width: 32px;
+      height: 2px;
       background: currentColor;
-      opacity: 0.7;
       flex-shrink: 0;
+      box-shadow: 0 0 8px currentColor;
     }
 
     .panel-headline {
       font-family: 'Barlow Condensed', sans-serif;
-      font-size: clamp(38px, 4.2vw, 58px);
-      font-weight: 700;
-      line-height: 1.03;
+      font-size: clamp(42px, 5vw, 68px);   /* bigger */
+      font-weight: 800;                      /* heavier */
+      line-height: 1.0;
       text-transform: uppercase;
-      letter-spacing: -0.015em;
+      letter-spacing: -0.02em;
       color: #FFFFFF;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
+      text-shadow:
+        0 2px 16px rgba(0,0,0,0.9),
+        0 0  32px rgba(0,0,0,0.6);
     }
 
     .panel-body {
       font-family: 'Barlow', sans-serif;
-      font-size: 15px;
-      font-weight: 300;
-      line-height: 1.78;
-      color: #888888;
-      max-width: 400px;
+      font-size: 16px;      /* slightly larger */
+      font-weight: 400;     /* was 300 — now regular */
+      line-height: 1.75;
+      color: #FFFFFF;       /* pure white — was #888 (invisible) */
+      opacity: 0.92;
+      max-width: 440px;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.8);
     }
 
-    /* Panel-specific kicker colors */
-    #panel-1 .panel-kicker {
-      color: #A0A0A0;
-    }
-
-    #panel-2 .panel-kicker {
-      color: #FFB000;
-    }
-
-    #panel-3 .panel-kicker {
-      color: #00F0FF;
-    }
-
-    /* Decorative left bar on each panel */
+    /* Decorative left bar — now brighter */
     .panel-bar {
       position: absolute;
-      left: -24px;
-      top: 0;
-      bottom: 0;
-      width: 1px;
+      left: -3px;           /* sits on the border-left */
+      top: 20%;
+      bottom: 20%;
+      width: 3px;
       background: currentColor;
-      opacity: 0.2;
+      opacity: 0.9;
+      box-shadow: 0 0 10px currentColor;
     }
 
     /* ─── SCROLL PROGRESS RAIL ─── */
