@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuantumChain — End-to-End Supply Chain Optimization</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Barlow+Condensed:wght@200;300;400;500;600;700;800;900&family=Barlow:wght@200;300;400;500&display=swap"
+    rel="stylesheet" />
+
+  <style>
+    /* ════════════════════════════════════════════
+       CSS CUSTOM PROPERTIES
+    ════════════════════════════════════════════ */
+    :root {
+      --bg: #07090E;
+      --surface: #0C0F18;
+      --border: rgba(255, 255, 255, 0.07);
+      --silver: #A0A0A0;
+      --white: #FFFFFF;
+      --muted: #888888;
+      --amber: #FFB000;
+      --cyan: #00F0FF;
+      --cyan-dim: rgba(0, 240, 255, 0.12);
+      --panel-w: 520px;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: auto;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: 'Barlow', sans-serif;
+      font-weight: 300;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ════════════════════════════════════════════
+       LOADER
+    ════════════════════════════════════════════ */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1),
+        visibility 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    #loader.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-mark {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .loader-hex {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--cyan);
+      transform: rotate(45deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: hexSpin 3s linear infinite;
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.3);
+    }
+
+    .loader-hex-inner {
+      width: 10px;
+      height: 10px;
+      background: var(--cyan);
+      transform: rotate(-45deg);
+      animation: hexSpin 1.5s linear infinite reverse;
+    }
+
+    @keyframes hexSpin {
+      to {
+        transform: rotate(calc(45deg + 360deg));
+      }
+    }
+
+    .loader-wordmark {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--white);
+    }
+
+    .loader-wordmark em {
+      color: var(--cyan);
+      font-style: normal;
+    }
+
+    .loader-status {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 9px;
+      letter-spacing: 0.5em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .loader-track {
+      width: 280px;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .loader-track::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg,
+          transparent 0%,
+          rgba(0, 240, 255, 0.4) 50%,
+          transparent 100%);
+      animation: shimmer 2s linear infinite;
+      opacity: 0.3;
+    }
+
+    @keyframes shimmer {
+      from {
+        transform: translateX(-100%);
+      }
+
+      to {
+        transform: translateX(200%);
+      }
+    }
+
+    #loader-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(0, 240, 255, 0.6), var(--cyan));
+      box-shadow: 0 0 8px var(--cyan);
+      transition: width 0.15s ease;
+      position: relative;
+      z-index: 1;
+    }
+
+    #loader-pct {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 9px;
+      letter-spacing: 0.4em;
+      color: var(--muted);
+    }
+
+    /* ════════════════════════════════════════════
+       NAVIGATION
+    ════════════════════════════════════════════ */
+    nav {
+      position: fixed;
+      top: 0;
+      inset-inline: 0;
+      z-index: 200;
+      padding: 22px 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(to bottom, rgba(7, 9, 14, 0.92) 0%, transparent 100%);
+      backdrop-filter: blur(2px);
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .nav-brand-hex {
+      width: 20px;
+      height: 20px;
+      border: 1px solid var(--cyan);
+      transform: rotate(45deg);
+      position: relative;
+    }
+
+    .nav-brand-hex::after {
+      content: '';
+      position: absolute;
+      inset: 4px;
+      background: var(--cyan);
+    }
+
+    .nav-wordmark {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--white);
+    }
+
+    .nav-wordmark em {
+      color: var(--cyan);
+      font-style: normal;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 44px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 9.5px;
+      font-weight: 400;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover {
+      color: var(--white);
+    }
+
+    .nav-btn {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--bg);
+      background: var(--cyan);
+      border: none;
+      padding: 11px 28px;
+      cursor: pointer;
+      clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%);
+      transition: opacity 0.2s, box-shadow 0.2s;
+    }
+
+    .nav-btn:hover {
+      opacity: 0.85;
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
+    }
+
+    /* ════════════════════════════════════════════
+       HERO SECTION
+    ════════════════════════════════════════════ */
+    .hero {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Layered backgrounds */
+    .hero-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 72px 72px;
+      mask-image: radial-gradient(ellipse 85% 85% at 50% 50%, black 0%, transparent 100%);
+    }
+
+    .hero-glow {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 55% 45% at 50% 65%, rgba(0, 240, 255, 0.05) 0%, transparent 70%),
+        radial-gradient(ellipse 70% 60% at 50% 100%, rgba(0, 240, 255, 0.04) 0%, transparent 60%);
+    }
+
+    /* Diagonal accent line */
+    .hero-diagonal {
+      position: absolute;
+      top: 0;
+      right: 15%;
+      width: 1px;
+      height: 100%;
+      background: linear-gradient(to bottom, transparent 0%, rgba(0, 240, 255, 0.12) 40%, rgba(0, 240, 255, 0.12) 60%, transparent 100%);
+      transform: rotate(8deg) translateX(30px);
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 9.5px;
+      font-weight: 400;
+      letter-spacing: 0.55em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 32px;
+      animation: fadeUp 0.9s ease 0.3s both;
+    }
+
+    .hero-eyebrow::before,
+    .hero-eyebrow::after {
+      content: '';
+      display: block;
+      width: 32px;
+      height: 1px;
+      background: currentColor;
+      opacity: 0.5;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .hero-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: clamp(68px, 10vw, 136px);
+      font-weight: 800;
+      line-height: 0.88;
+      text-transform: uppercase;
+      letter-spacing: -0.025em;
+      margin-bottom: 36px;
+    }
+
+    .hero-title .t1 {
+      display: block;
+      color: var(--white);
+      animation: fadeUp 0.9s ease 0.5s both;
+    }
+
+    .hero-title .t2 {
+      display: block;
+      color: transparent;
+      -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.22);
+      animation: fadeUp 0.9s ease 0.65s both;
+    }
+
+    .hero-title .t3 {
+      display: block;
+      color: var(--white);
+      animation: fadeUp 0.9s ease 0.8s both;
+    }
+
+    .hero-body {
+      font-family: 'Barlow', sans-serif;
+      font-size: 16px;
+      font-weight: 300;
+      color: var(--muted);
+      max-width: 420px;
+      line-height: 1.75;
+      margin: 0 auto 0 auto;
+      animation: fadeUp 0.9s ease 1s both;
+    }
+
+    /* Stat bar below hero body */
+    .hero-stats {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      margin-top: 48px;
+      border: 1px solid var(--border);
+      animation: fadeUp 0.9s ease 1.1s both;
+    }
+
+    .hero-stat {
+      padding: 16px 32px;
+      text-align: center;
+      border-right: 1px solid var(--border);
+    }
+
+    .hero-stat:last-child {
+      border-right: none;
+    }
+
+    .stat-num {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--white);
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .stat-num em {
+      color: var(--cyan);
+      font-style: normal;
+    }
+
+    .stat-label {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 8px;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* Scroll cue */
+    .hero-scroll {
+      position: absolute;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      animation: fadeUp 1s ease 1.5s both;
+    }
+
+    .scroll-chevrons {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .scroll-chevron {
+      width: 14px;
+      height: 7px;
+      border-right: 1px solid;
+      border-bottom: 1px solid;
+      transform: rotate(45deg);
+      animation: chevronPulse 2s ease-in-out infinite;
+    }
+
+    .scroll-chevron:nth-child(1) {
+      color: rgba(0, 240, 255, 0.3);
+      animation-delay: 0s;
+    }
+
+    .scroll-chevron:nth-child(2) {
+      color: rgba(0, 240, 255, 0.6);
+      animation-delay: 0.18s;
+    }
+
+    .scroll-chevron:nth-child(3) {
+      color: var(--cyan);
+      animation-delay: 0.36s;
+    }
+
+    @keyframes chevronPulse {
+
+      0%,
+      100% {
+        opacity: 0;
+      }
+
+      50% {
+        opacity: 1;
+      }
+    }
+
+    .scroll-cue-label {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 8px;
+      letter-spacing: 0.45em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.25);
+    }
+
+    /* ════════════════════════════════════════════
+       SCROLL STAGE
+    ════════════════════════════════════════════ */
+    #scroll-stage {
+      position: relative;
+      height: 1000vh;
+      /* Tall enough to animate 192 frames comfortably */
+    }
+
+    #sticky-wrap {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* The canvas fills the sticky viewport */
+    #frame-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Deep vignette over canvas */
+    .stage-vignette {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 95% 95% at 50% 50%, transparent 35%, rgba(7, 9, 14, 0.55) 100%),
+        linear-gradient(to top, rgba(7, 9, 14, 0.7) 0%, transparent 25%);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* ─── TEXT PANELS ─── */
+    .text-panel {
+      position: absolute;
+      z-index: 10;
+      left: 7%;
+      bottom: 12%;
+      width: var(--panel-w);
+      opacity: 0;
+      will-change: opacity, transform;
+      pointer-events: none;
+    }
+
+    .panel-kicker {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.55em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .panel-kicker::before {
+      content: '';
+      display: block;
+      width: 28px;
+      height: 1px;
+      background: currentColor;
+      opacity: 0.7;
+      flex-shrink: 0;
+    }
+
+    .panel-headline {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: clamp(38px, 4.2vw, 58px);
+      font-weight: 700;
+      line-height: 1.03;
+      text-transform: uppercase;
+      letter-spacing: -0.015em;
+      color: #FFFFFF;
+      margin-bottom: 22px;
+    }
+
+    .panel-body {
+      font-family: 'Barlow', sans-serif;
+      font-size: 15px;
+      font-weight: 300;
+      line-height: 1.78;
+      color: #888888;
+      max-width: 400px;
+    }
+
+    /* Panel-specific kicker colors */
+    #panel-1 .panel-kicker {
+      color: #A0A0A0;
+    }
+
+    #panel-2 .panel-kicker {
+      color: #FFB000;
+    }
+
+    #panel-3 .panel-kicker {
+      color: #00F0FF;
+    }
+
+    /* Decorative left bar on each panel */
+    .panel-bar {
+      position: absolute;
+      left: -24px;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: currentColor;
+      opacity: 0.2;
+    }
+
+    /* ─── SCROLL PROGRESS RAIL ─── */
+    .progress-rail {
+      position: absolute;
+      right: 40px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-label-top,
+    .progress-label-bot {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 7.5px;
+      letter-spacing: 0.35em;
+      color: rgba(255, 255, 255, 0.2);
+      writing-mode: vertical-rl;
+    }
+
+    .progress-track {
+      width: 1px;
+      height: 130px;
+      background: rgba(255, 255, 255, 0.08);
+      position: relative;
+    }
+
+    #progress-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 0%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px rgba(0, 240, 255, 0.7);
+      transition: height 0.08s linear;
+    }
+
+    .progress-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 6px var(--cyan);
+    }
+
+    /* ─── FRAME COUNTER ─── */
+    #frame-counter {
+      position: absolute;
+      left: 40px;
+      bottom: 36px;
+      z-index: 15;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 8.5px;
+      letter-spacing: 0.35em;
+      color: rgba(255, 255, 255, 0.18);
+    }
+
+    /* Section label in top-right */
+    .stage-section-label {
+      position: absolute;
+      top: 32px;
+      right: 90px;
+      z-index: 15;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 8.5px;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.18);
+    }
+
+    /* ════════════════════════════════════════════
+       TEAM SECTION
+    ════════════════════════════════════════════ */
+    .team-section {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 130px 52px 100px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    /* Separator line */
+    .team-section::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 10%;
+      right: 10%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      opacity: 0.25;
+    }
+
+    .team-bg-glow {
+      position: absolute;
+      top: 30%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 900px;
+      height: 500px;
+      background: radial-gradient(ellipse, rgba(0, 240, 255, 0.04) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* Subtle grid in team section */
+    .team-bg-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+      background-size: 72px 72px;
+      mask-image: radial-gradient(ellipse 70% 70% at 50% 40%, black 0%, transparent 100%);
+    }
+
+    /* Animatable elements — start invisible */
+    .team-reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1),
+        transform 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .team-section.visible .team-reveal {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .team-reveal:nth-child(1) {
+      transition-delay: 0s;
+    }
+
+    .team-reveal:nth-child(2) {
+      transition-delay: 0.1s;
+    }
+
+    .team-reveal:nth-child(3) {
+      transition-delay: 0.2s;
+    }
+
+    .team-reveal:nth-child(4) {
+      transition-delay: 0.32s;
+    }
+
+    .team-eyebrow {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.55em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 18px;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .team-eyebrow::before,
+    .team-eyebrow::after {
+      content: '';
+      display: block;
+      width: 24px;
+      height: 1px;
+      background: currentColor;
+      opacity: 0.5;
+    }
+
+    .team-heading {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: clamp(40px, 5vw, 64px);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+      color: var(--white);
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .team-sub {
+      font-family: 'Barlow', sans-serif;
+      font-size: 15px;
+      font-weight: 300;
+      color: var(--muted);
+      text-align: center;
+      max-width: 500px;
+      line-height: 1.78;
+      margin-bottom: 70px;
+    }
+
+    /* Photo wrapper */
+    .team-photo-wrap {
+      position: relative;
+      max-width: 960px;
+      width: 100%;
+    }
+
+    /* Corner bracket decorators */
+    .bracket {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      border-color: var(--cyan);
+      border-style: solid;
+      opacity: 0.5;
+      z-index: 2;
+    }
+
+    .bracket-tl {
+      top: -10px;
+      left: -10px;
+      border-width: 1px 0 0 1px;
+    }
+
+    .bracket-tr {
+      top: -10px;
+      right: -10px;
+      border-width: 1px 1px 0 0;
+    }
+
+    .bracket-bl {
+      bottom: -10px;
+      left: -10px;
+      border-width: 0 0 1px 1px;
+    }
+
+    .bracket-br {
+      bottom: -10px;
+      right: -10px;
+      border-width: 0 1px 1px 0;
+    }
+
+    /* Outer frame */
+    .team-photo-frame {
+      position: absolute;
+      inset: -14px;
+      border: 1px solid rgba(0, 240, 255, 0.1);
+      pointer-events: none;
+    }
+
+    .team-photo {
+      width: 100%;
+      height: auto;
+      display: block;
+      filter: grayscale(15%) contrast(1.06) brightness(0.92);
+    }
+
+    /* Cyan tint overlay to harmonize photo with page palette */
+    .team-photo-tint {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg,
+          rgba(0, 240, 255, 0.04) 0%,
+          transparent 60%,
+          rgba(0, 240, 255, 0.02) 100%);
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+
+    /* Scan-line effect */
+    .team-photo-scanlines {
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(to bottom,
+          transparent 0px,
+          transparent 3px,
+          rgba(0, 0, 0, 0.04) 3px,
+          rgba(0, 0, 0, 0.04) 4px);
+      pointer-events: none;
+      opacity: 0.6;
+    }
+
+    /* Caption below photo */
+    .team-caption {
+      margin-top: 28px;
+      text-align: center;
+    }
+
+    .team-caption-line {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 8.5px;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.2);
+    }
+
+    /* ════════════════════════════════════════════
+       FOOTER
+    ════════════════════════════════════════════ */
+    footer {
+      padding: 36px 52px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .footer-brand {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--silver);
+    }
+
+    .footer-brand em {
+      color: var(--cyan);
+      font-style: normal;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 32px;
+      list-style: none;
+    }
+
+    .footer-links a {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 8.5px;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.2);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .footer-links a:hover {
+      color: var(--muted);
+    }
+
+    .footer-copy {
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 8.5px;
+      letter-spacing: 0.3em;
+      color: rgba(255, 255, 255, 0.15);
+    }
+
+    /* ════════════════════════════════════════════
+       RESPONSIVE TWEAKS
+    ════════════════════════════════════════════ */
+    @media (max-width: 768px) {
+      nav {
+        padding: 18px 24px;
+      }
+
+      .nav-links,
+      .nav-btn {
+        display: none;
+      }
+
+      .text-panel {
+        left: 5%;
+        right: 5%;
+        width: auto;
+        bottom: 8%;
+      }
+
+      .panel-headline {
+        font-size: clamp(30px, 7vw, 42px);
+      }
+
+      .progress-rail {
+        right: 14px;
+      }
+
+      #frame-counter {
+        left: 16px;
+      }
+
+      .team-section {
+        padding: 80px 24px;
+      }
+
+      footer {
+        flex-direction: column;
+        gap: 16px;
+        text-align: center;
+      }
+
+      .footer-links {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ══════════════════════════════════
+       LOADER
+  ══════════════════════════════════ -->
+  <div id="loader">
+    <div class="loader-mark">
+      <div class="loader-hex">
+        <div class="loader-hex-inner"></div>
+      </div>
+      <div class="loader-wordmark">Quantum<em>Chain</em></div>
+    </div>
+    <div class="loader-status">Initializing Neural Graph Engine</div>
+    <div class="loader-track">
+      <div id="loader-fill"></div>
+    </div>
+    <div id="loader-pct">Loading frames — 0 / 192</div>
+  </div>
+
+  <!-- ══════════════════════════════════
+       NAV
+  ══════════════════════════════════ -->
+  <nav aria-label="Main Navigation">
+    <a class="nav-brand" href="#">
+      <div class="nav-brand-hex"></div>
+      <span class="nav-wordmark">Quantum<em>Chain</em></span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="#">Platform</a></li>
+      <li><a href="#">Technology</a></li>
+      <li><a href="#">Customers</a></li>
+      <li><a href="#">Company</a></li>
+    </ul>
+    <button class="nav-btn" type="button">Request Demo</button>
+  </nav>
+
+  <!-- ══════════════════════════════════
+       HERO
+  ══════════════════════════════════ -->
+  <section class="hero" aria-label="Hero">
+    <div class="hero-grid" aria-hidden="true"></div>
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="hero-diagonal" aria-hidden="true"></div>
+
+    <div class="hero-content">
+      <div class="hero-eyebrow">End-to-End Supply Chain Optimization</div>
+
+      <h1 class="hero-title">
+        <span class="t1">Optimize</span>
+        <span class="t2">Everything</span>
+        <span class="t3">Instantly</span>
+      </h1>
+
+      <p class="hero-body">
+        A quantum-powered platform that resolves routing, inventory, and supplier decisions
+        simultaneously — in real time.
+      </p>
+
+      <div class="hero-stats" aria-label="Key metrics">
+        <div class="hero-stat">
+          <div class="stat-num">97<em>%</em></div>
+          <div class="stat-label">Route Accuracy</div>
+        </div>
+        <div class="hero-stat">
+          <div class="stat-num">12<em>×</em></div>
+          <div class="stat-label">Speed vs Classical</div>
+        </div>
+        <div class="hero-stat">
+          <div class="stat-num">$<em>2.4</em>B</div>
+          <div class="stat-label">Cost Eliminated</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-scroll" aria-hidden="true">
+      <div class="scroll-chevrons">
+        <div class="scroll-chevron"></div>
+        <div class="scroll-chevron"></div>
+        <div class="scroll-chevron"></div>
+      </div>
+      <span class="scroll-cue-label">Scroll to explore</span>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════
+       SCROLL STAGE — 192 FRAMES
+  ══════════════════════════════════ -->
+  <section id="scroll-stage" aria-label="Animated visualization">
+    <div id="sticky-wrap">
+
+      <!-- Canvas for frames -->
+      <canvas id="frame-canvas" aria-hidden="true"></canvas>
+
+      <!-- Vignette overlay -->
+      <div class="stage-vignette" aria-hidden="true"></div>
+
+      <!-- Section label -->
+      <div class="stage-section-label" aria-hidden="true">Architecture Overview</div>
+
+      <!-- ── PANEL 1: 0–33% ── -->
+      <div class="text-panel" id="panel-1" role="region" aria-label="Panel 1">
+        <div class="panel-bar" aria-hidden="true"></div>
+        <div class="panel-kicker">The Ultimate Architecture</div>
+        <h2 class="panel-headline">The Best Solution<br>to Supply Chain</h2>
+        <p class="panel-body">
+          Enterprises need to optimize decisions across routing,
+          inventory, and suppliers simultaneously.
+        </p>
+      </div>
+
+      <!-- ── PANEL 2: 33–66% ── -->
+      <div class="text-panel" id="panel-2" role="region" aria-label="Panel 2">
+        <div class="panel-bar" aria-hidden="true"></div>
+        <div class="panel-kicker">The Bottleneck</div>
+        <h2 class="panel-headline">Classical Algorithms<br>Fail Here</h2>
+        <p class="panel-body">
+          Current systems solve these as separate, linear problems.
+          This limits global optimization and results in compounding
+          delays and excess cost.
+        </p>
+      </div>
+
+      <!-- ── PANEL 3: 66–100% ── -->
+      <div class="text-panel" id="panel-3" role="region" aria-label="Panel 3">
+        <div class="panel-bar" aria-hidden="true"></div>
+        <div class="panel-kicker">The Breakthrough</div>
+        <h2 class="panel-headline">Quantum Algorithms<br>Reroute Reality</h2>
+        <p class="panel-body">
+          We model the network as a graph, convert it into a binary
+          optimization matrix, and solve it instantly using simulated
+          quantum mechanics.
+        </p>
+      </div>
+
+      <!-- ── PROGRESS RAIL ── -->
+      <div class="progress-rail" aria-hidden="true">
+        <div class="progress-label-top">Start</div>
+        <div class="progress-track">
+          <div id="progress-fill"></div>
+        </div>
+        <div class="progress-dot"></div>
+        <div class="progress-label-bot">End</div>
+      </div>
+
+      <!-- ── FRAME COUNTER ── -->
+      <div id="frame-counter" aria-live="polite" aria-atomic="true">Frame 001 / 192</div>
+
+    </div><!-- /sticky-wrap -->
+  </section>
+
+  <!-- ══════════════════════════════════
+       TEAM / GROUP PHOTO
+  ══════════════════════════════════ -->
+  <section class="team-section" id="team-section" aria-label="Our Team">
+    <div class="team-bg-glow" aria-hidden="true"></div>
+    <div class="team-bg-grid" aria-hidden="true"></div>
+
+    <div class="team-eyebrow team-reveal">The People Behind the Breakthrough</div>
+    <h2 class="team-heading team-reveal">Built by Pioneers</h2>
+    <p class="team-sub team-reveal">
+      A team of quantum physicists, logistics engineers, and AI researchers
+      united by a single mission: to eliminate supply chain inefficiency forever.
+    </p>
+
+    <div class="team-photo-wrap team-reveal">
+      <!-- Decorative frame -->
+      <div class="team-photo-frame" aria-hidden="true"></div>
+      <div class="bracket bracket-tl" aria-hidden="true"></div>
+      <div class="bracket bracket-tr" aria-hidden="true"></div>
+      <div class="bracket bracket-bl" aria-hidden="true"></div>
+      <div class="bracket bracket-br" aria-hidden="true"></div>
+
+      <img src="group-photo.jpeg" alt="The QuantumChain founding team" class="team-photo" loading="lazy" />
+      <div class="team-photo-tint" aria-hidden="true"></div>
+      <div class="team-photo-scanlines" aria-hidden="true"></div>
+    </div>
+
+    <div class="team-caption team-reveal">
+      <div class="team-caption-line">QuantumChain Founding Team — 2025</div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════
+       FOOTER
+  ══════════════════════════════════ -->
+  <footer>
+    <div class="footer-brand">Quantum<em>Chain</em></div>
+    <ul class="footer-links">
+      <li><a href="#">Privacy</a></li>
+      <li><a href="#">Terms</a></li>
+      <li><a href="#">Security</a></li>
+      <li><a href="#">Status</a></li>
+    </ul>
+    <div class="footer-copy">© 2025 QuantumChain Technologies. All rights reserved.</div>
+  </footer>
+
+
+  <!-- ══════════════════════════════════
+       JAVASCRIPT
+  ══════════════════════════════════ -->
+  <script>
+    'use strict';
+
+    /* ──────────────────────────────────────────────
+       1. CONFIGURATION
+    ────────────────────────────────────────────── */
+    const TOTAL_FRAMES   = 192;
+    const FRAMES_TO_START = 20;   // dismiss loader once this many frames are ready
+
+    function getFrameUrl(frameNumber) {
+      const padded = String(frameNumber).padStart(6, '0');
+      return `scrolleffect2/frame_${padded}.webp`;   // ← WebP for fast loading
+    }
+
+    /* ──────────────────────────────────────────────
+       2. CANVAS SETUP
+    ────────────────────────────────────────────── */
+    const canvas = document.getElementById('frame-canvas');
+    const ctx    = canvas.getContext('2d', { alpha: false });
+
+    /* ──────────────────────────────────────────────
+       3. FRAME POOL  (must be declared BEFORE resizeCanvas is called)
+    ────────────────────────────────────────────── */
+    const frames         = new Array(TOTAL_FRAMES).fill(null);
+    let   loadedCount    = 0;
+    let   lastDrawnIndex = 0;
+    let   loaderGone     = false;
+
+    const loaderEl   = document.getElementById('loader');
+    const loaderFill = document.getElementById('loader-fill');
+    const loaderPct  = document.getElementById('loader-pct');
+
+    /* Draw a single frame onto the canvas (cover-fit) */
+    function drawFrame(index) {
+      const img = frames[index];
+      if (!img?.complete || !img.naturalWidth) return;
+      const cw = canvas.width,  ch = canvas.height;
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      const scale = Math.max(cw / iw, ch / ih);
+      const dw = iw * scale, dh = ih * scale;
+      ctx.drawImage(img, (cw - dw) * 0.5, (ch - dh) * 0.5, dw, dh);
+      lastDrawnIndex = index;
+    }
+
+    /* Resize canvas — safe to call because frames/lastDrawnIndex are already declared */
+    function resizeCanvas() {
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+      if (frames[lastDrawnIndex]?.complete) drawFrame(lastDrawnIndex);
+    }
+
+    window.addEventListener('resize', resizeCanvas, { passive: true });
+    resizeCanvas();   // initial size — frames[] exists, so no ReferenceError
+
+    /* Dismiss the loading screen */
+    function dismissLoader() {
+      if (loaderGone) return;
+      loaderGone = true;
+      loaderEl.classList.add('hidden');
+      onScroll();   // sync canvas / panels immediately
+    }
+
+    /* Called for every frame that finishes loading (or errors) */
+    function onFrameLoaded(index) {
+      loadedCount++;
+      const pct = (loadedCount / TOTAL_FRAMES) * 100;
+      loaderFill.style.width = pct.toFixed(1) + '%';
+      loaderPct.textContent  = `Loading frames — ${loadedCount} / ${TOTAL_FRAMES}`;
+
+      if (index === 0) drawFrame(0);                   // show first frame ASAP
+      if (loadedCount >= FRAMES_TO_START) dismissLoader(); // early start
+    }
+
+    // Hard timeout: always dismiss loader within 4 s no matter what
+    setTimeout(dismissLoader, 4000);
+
+    // Kick off all image loads
+    for (let i = 0; i < TOTAL_FRAMES; i++) {
+      const img = new Image();
+      const idx = i;
+      img.onload  = () => onFrameLoaded(idx);
+      img.onerror = () => onFrameLoaded(idx);   // errors still count toward progress
+      img.src     = getFrameUrl(i + 1);          // filenames are 1-indexed
+      frames[i]   = img;
+    }
+
+    /* ──────────────────────────────────────────────
+       4. PANEL FADE ZONES  [0..1] scroll fractions
+    ────────────────────────────────────────────── */
+    const PANEL_ZONES = [
+      { fadeIn: [0.00, 0.04], hold: [0.04, 0.27], fadeOut: [0.27, 0.35] },
+      { fadeIn: [0.31, 0.38], hold: [0.38, 0.60], fadeOut: [0.60, 0.67] },
+      { fadeIn: [0.63, 0.70], hold: [0.70, 0.96], fadeOut: [0.96, 1.00] },
+    ];
+
+    function getPanelOpacity(progress, i) {
+      const z = PANEL_ZONES[i];
+      if (progress <= z.fadeIn[0]  || progress >= z.fadeOut[1]) return 0;
+      if (progress >= z.hold[0]    && progress <= z.hold[1])    return 1;
+      if (progress < z.hold[0]) {
+        const t = (progress - z.fadeIn[0]) / (z.fadeIn[1] - z.fadeIn[0]);
+        return Math.max(0, Math.min(1, t));
+      }
+      const t = (progress - z.fadeOut[0]) / (z.fadeOut[1] - z.fadeOut[0]);
+      return Math.max(0, Math.min(1, 1 - t));
+    }
+
+    /* ──────────────────────────────────────────────
+       5. SCROLL HANDLER
+    ────────────────────────────────────────────── */
+    const scrollStage  = document.getElementById('scroll-stage');
+    const panels       = [
+      document.getElementById('panel-1'),
+      document.getElementById('panel-2'),
+      document.getElementById('panel-3'),
+    ];
+    const progressFill = document.getElementById('progress-fill');
+    const frameCounter = document.getElementById('frame-counter');
+
+    let rafPending = false;
+
+    function onScroll() {
+      const stageRect  = scrollStage.getBoundingClientRect();
+      const stageTotal = scrollStage.offsetHeight - window.innerHeight;
+      const scrolled   = Math.max(0, -stageRect.top);
+      const progress   = stageTotal > 0
+        ? Math.min(1, Math.max(0, scrolled / stageTotal)) : 0;
+
+      // Pick target frame; fall back to nearest already-loaded frame
+      let fi = Math.min(Math.round(progress * (TOTAL_FRAMES - 1)), TOTAL_FRAMES - 1);
+      if (!frames[fi]?.complete || !frames[fi]?.naturalWidth) {
+        for (let d = 1; d < TOTAL_FRAMES; d++) {
+          const p = fi - d, n = fi + d;
+          if (p >= 0 && frames[p]?.complete && frames[p]?.naturalWidth) { fi = p; break; }
+          if (n <  TOTAL_FRAMES && frames[n]?.complete && frames[n]?.naturalWidth) { fi = n; break; }
+        }
+      }
+      drawFrame(fi);
+
+      panels.forEach((panel, i) => {
+        const op = getPanelOpacity(progress, i);
+        panel.style.opacity   = op;
+        panel.style.transform = `translateY(${((1 - op) * 28).toFixed(1)}px)`;
+      });
+
+      progressFill.style.height = (progress * 100).toFixed(1) + '%';
+      frameCounter.textContent  = `Frame ${String(fi + 1).padStart(3, '0')} / ${TOTAL_FRAMES}`;
+    }
+
+    function scheduleScroll() {
+      if (!rafPending) {
+        rafPending = true;
+        requestAnimationFrame(() => { onScroll(); rafPending = false; });
+      }
+    }
+
+    window.addEventListener('scroll', scheduleScroll, { passive: true });
+    // (onScroll is first called from dismissLoader once frames start arriving)
+
+    /* ──────────────────────────────────────────────
+       6. TEAM SECTION REVEAL  (IntersectionObserver)
+    ────────────────────────────────────────────── */
+    const teamSection = document.getElementById('team-section');
+
+    new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          teamSection.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.12 }).observe(teamSection);
+
+  </script>
+</body>
+
+</html>
